@@ -6,6 +6,13 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-07-05
+- Optimizado el procesamiento de mensajes evitando ejecutar regex cuando no hay enlaces ed2k o magnet.
+- Mejorada la compatibilidad con PHP 8.4 mediante escapado HTML explícito y normalización de valores.
+- Eliminada una dependencia innecesaria del servicio de plantilla.
+- Optimizado el contador de enlaces seleccionados en JavaScript.
+- Limpieza de estilos inline y mensajes de consola en producción.
+
 ## [1.0.4] - 2026-02-14
 - Los enlaces ed2k aceptan ahora tamaños de pantalla pequeños sin romper el ancho del mensaje.
 - Cambios en el diseño de la ventana modal.

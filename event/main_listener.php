@@ -16,31 +16,20 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
 class main_listener implements EventSubscriberInterface
 {
-    /** @var \phpbb\template\template */
-    protected $template;
-    /** @var \phpbb\user */
-    protected $user;
-    protected $phpbb_root_path;
+	/** @var \phpbb\user */
+	protected $user;
+	protected $phpbb_root_path;
 	protected $icon_url;
 	private $msg_counter = 0; // Para IDs únicos por mensaje
+	private const HTML_ESCAPE_FLAGS = ENT_QUOTES | ENT_SUBSTITUTE;
 
 	public function __construct(
-        \phpbb\template\template $template,
-        \phpbb\user $user,
+		\phpbb\user $user,
 		\phpbb\request\request_interface $request,
 		$phpbb_root_path
 	) {
-		$this->template = $template;
 		$this->user = $user;
 		$this->user->add_lang_ext('rbm/ed2k', 'common');
-		$template_vars = [
-            'ED2K_MODAL_TITLE'       => $this->user->lang('ED2K_MODAL_TITLE'),
-            'ED2K_MODAL_SEND'       => $this->user->lang('ED2K_MODAL_SEND'),
-            'ED2K_MODAL_CLOSE'       => $this->user->lang('ED2K_MODAL_CLOSE'),
-            'ED2K_MODAL_COPIED'       => $this->user->lang('ED2K_MODAL_COPIED'),
-            'ED2K_MODAL_TEXTAREA_LABEL'       => $this->user->lang('ED2K_MODAL_TEXTAREA_LABEL'),
-        ];
-		$this->template->assign_vars($template_vars);
 
 		// Obtener la ruta base del script mediante el servicio request
 		$script_name = $request->server('SCRIPT_NAME', '');
@@ -63,7 +52,11 @@ class main_listener implements EventSubscriberInterface
 	// Limpieza de enlaces ed2k en el texto original para evitar problemas de codificación
 	public function clean_ed2k($event)
 	{
-		$mensaje = $event['message_parser']->message;
+		$mensaje = (string) $event['message_parser']->message;
+		if (stripos($mensaje, 'ed2k://') === false) {
+			return;
+		}
+
 		$mensaje = preg_replace_callback(
 			'#ed2k://\|file\|([^\|]+)\|#i',
 			function ($matches) {
@@ -77,6 +70,7 @@ class main_listener implements EventSubscriberInterface
 	// Función para convertir bytes a un formato legible
 	private function humanize_size($size, $rounder = 0)
 	{
+		$size = is_numeric($size) ? (float) $size : 0;
 		$sizes = ['Bytes', 'Kb', 'Mb', 'Gb', 'Tb', 'Pb', 'Eb', 'Zb', 'Yb'];
 		$rounders = [0, 1, 2, 2, 2, 3, 3, 3, 3];
 		$i = 0;
@@ -106,10 +100,11 @@ class main_listener implements EventSubscriberInterface
 		}
 		
 		// Preparación de variables para la vista
-		$filename_html = htmlspecialchars($filename);
-		$url_html = htmlspecialchars($url);
+		$filename_html = htmlspecialchars($filename, self::HTML_ESCAPE_FLAGS, 'UTF-8');
+		$url_html = htmlspecialchars($url, self::HTML_ESCAPE_FLAGS, 'UTF-8');
+		$icon_url_html = htmlspecialchars($this->icon_url, self::HTML_ESCAPE_FLAGS, 'UTF-8');
 		$size = $this->humanize_size($size_bytes);
-		$stats_url = 'http://ed2k.shortypower.org/?hash=' . $hash;
+		$stats_url = 'https://ed2k.shortypower.org/?hash=' . rawurlencode($hash);
 
 		// Construcción del checkbox
 		$checkbox = sprintf(
@@ -120,10 +115,10 @@ class main_listener implements EventSubscriberInterface
 
 		// Construcción del HTML final
 		return sprintf(
-			'<div class="contenedor-elink">%s <a href="%s" target="_blank"><i class="icon fa-bar-chart fa-fw ed2k-stats" aria-hidden="true"></i></a> <img src="%smule.gif" border="0" title="ed2k link" style="padding-top: 3px;" /><a href="%s" class="postlink">%s&nbsp;&nbsp;[%s]</a></div>',
+			'<div class="contenedor-elink">%s <a href="%s" target="_blank" rel="noopener noreferrer"><i class="icon fa-bar-chart fa-fw ed2k-stats" aria-hidden="true"></i></a> <img src="%smule.gif" class="ed2k-link-icon" alt="ed2k link" title="ed2k link" /><a href="%s" class="postlink">%s&nbsp;&nbsp;[%s]</a></div>',
 			$checkbox,
-			$stats_url,
-			$this->icon_url,
+			htmlspecialchars($stats_url, self::HTML_ESCAPE_FLAGS, 'UTF-8'),
+			$icon_url_html,
 			$url_html,
 			$filename_html,
 			$size
@@ -164,7 +159,10 @@ class main_listener implements EventSubscriberInterface
 		$magnet_name = $magnet_name ? $magnet_name . $magnet_size : 'Enlace torrent magnético' . $magnet_size;
 		
 		// Usamos el enlace original para el data-raw, codificado para HTML pero sin procesar las URLs
-		$raw = urldecode(str_replace('"', '&quot;', $magnet_link));
+		$raw = htmlspecialchars(urldecode($magnet_link), self::HTML_ESCAPE_FLAGS, 'UTF-8');
+		$magnet_link_html = htmlspecialchars($magnet_link, self::HTML_ESCAPE_FLAGS, 'UTF-8');
+		$magnet_name_html = htmlspecialchars($magnet_name, self::HTML_ESCAPE_FLAGS, 'UTF-8');
+		$icon_url_html = htmlspecialchars($this->icon_url, self::HTML_ESCAPE_FLAGS, 'UTF-8');
 		// Construcción del checkbox
 		$checkbox = sprintf(
 			'<input type="checkbox" id="%s" class="ed2k-magnet-checkbox" data-raw="%s" />',
@@ -173,12 +171,17 @@ class main_listener implements EventSubscriberInterface
 		);
 		
 		// Para el enlace visible y el href, usamos el enlace procesado normalmente
-		return "$checkbox <img src='{$this->icon_url}iman.gif' class='magnet-link' alt='Magnet' title='Torrent Magnet'> <a href='" . htmlspecialchars($magnet_link) . "' class=\"postlink\">" . htmlspecialchars($magnet_name) . "</a>";
+		return "$checkbox <img src='{$icon_url_html}iman.gif' class='magnet-link' alt='Magnet' title='Torrent Magnet'> <a href='{$magnet_link_html}' class=\"postlink\">{$magnet_name_html}</a>";
 	}
 
 	// Función para procesar el texto y convertir enlaces ed2k y magnet a un formato enriquecido
 	private function procesar_ed2k($message)
 	{
+		$message = (string) $message;
+		if (stripos($message, 'ed2k://') === false && stripos($message, 'magnet:') === false) {
+			return $message;
+		}
+
 		// Decodificamos el enlace magnet para procesarlo
 		$message = preg_replace_callback(
 			'#\[url\]magnet:(.*?)\[/url\]#is',
@@ -205,7 +208,7 @@ class main_listener implements EventSubscriberInterface
 		$message = preg_replace_callback(
 			"#\[url\]magnet:([^\[]+)\[/url\]#is",
 			[$this, 'magnet_callback'],
-			$message,
+			$message
 		);
 		return $message;
 	}

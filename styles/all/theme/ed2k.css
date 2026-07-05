@@ -55,6 +55,11 @@ input.ed2k-magnet-checkbox:checked::before {
 	height: 16px;
 	width: auto;
 	display: inline-block;
+	vertical-align: middle;
+}
+
+#ed2k-modal-trigger-btn span {
+	vertical-align: middle;
 }
 
 #ed2k-modal-overlay {
@@ -134,6 +139,10 @@ input.ed2k-magnet-checkbox:checked::before {
 	font-weight: 700;
 	margin-left: 15px;
 	display: inline-block;
+}
+
+.ed2k-link-icon {
+	padding-top: 3px;
 }
 
 .ed2k-stats {

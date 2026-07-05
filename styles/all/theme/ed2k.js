@@ -12,16 +12,16 @@ jQuery(function($) {
     const $copyBtn = $('#ed2k-copy-btn');
     const $copyFeedback = $('#ed2k-copy-feedback');
 	const $countSpan = $('#ed2k-count');
+    const $sendBtn = $('#ed2k-enviar');
+    let checkedCount = $('.ed2k-magnet-checkbox:checked').length;
 
     // Función para mostrar/ocultar el botón flotante
     function updateButtonState() {
-		 // Buscar los checkbox activos *en este momento* (importante para AJAX/previews)
-        const checkedCount = $('.ed2k-magnet-checkbox:checked').length;
 		$countSpan.text(checkedCount); // Actualizar contador
         if (checkedCount > 0) {
-            $triggerBtn.fadeIn(200);
+            $triggerBtn.stop(true, true).fadeIn(200);
         } else {
-            $triggerBtn.fadeOut(200);
+            $triggerBtn.stop(true, true).fadeOut(200);
         }
     }
 
@@ -40,14 +40,20 @@ jQuery(function($) {
 
     // 1. Detectar cambios en CUALQUIER checkbox (usa delegación de eventos)
     // Es más robusto si phpBB carga contenido via AJAX (ej. vista previa, respuesta rápida)
-    $(document).on('change', '.ed2k-magnet-checkbox', updateButtonState);
+    $(document).on('change', '.ed2k-magnet-checkbox', function() {
+        checkedCount += this.checked ? 1 : -1;
+        if (checkedCount < 0) {
+            checkedCount = 0;
+        }
+        updateButtonState();
+    });
 
     // 2. Clic en el botón flotante para abrir el modal
     $triggerBtn.on('click', function() {
         let links = [];
         // Recolectar data-raw de los checkbox chequeados *en este momento*
         $('.ed2k-magnet-checkbox:checked').each(function() {
-            const rawLink = $(this).data('raw');
+            const rawLink = $(this).attr('data-raw');
              if(rawLink){
                  links.push(rawLink);
              }
@@ -115,7 +121,7 @@ jQuery(function($) {
     });
 
     // 7. Clic en el botón Enviar: ejecutar enlaces ed2k:/magnet:
-    $('#ed2k-enviar').on('click', function() {
+    $sendBtn.on('click', function() {
         const raw = $linksList.val() || '';
         // Extraer líneas que empiecen por ed2k: o magnet:
         const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
@@ -146,7 +152,6 @@ jQuery(function($) {
 
         // Enviar: despachar el primer enlace inmediatamente (preserva gesto de usuario),
         // y los siguientes con retraso para dar tiempo al cliente.
-        console.info('ED2K Modal: enviando enlaces, total=', links.length, links);
         if (links.length > 0) {
             // primer intento inmediato
             dispatchLinkHref(links[0]);
@@ -156,7 +161,6 @@ jQuery(function($) {
             for (let i = 1; i < links.length; i++) {
                 (function(href, idx) {
                     setTimeout(function() {
-                        console.info('ED2K Modal: despachando (delayed) idx=', idx, ' href=', href);
                         dispatchLinkHref(href);
                     }, idx * delayMs);
                 })(links[i], i);
