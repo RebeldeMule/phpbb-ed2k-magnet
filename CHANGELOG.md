@@ -6,7 +6,7 @@ The format is based on Keep a Changelog, and this project adheres to Semantic Ve
 
 ## [Unreleased]
 
-## [1.0.3] - 2026-02-14
+## [1.0.4] - 2026-02-14
 - Los enlaces ed2k aceptan ahora tamaños de pantalla pequeños sin romper el ancho del mensaje.
 - Cambios en el diseño de la ventana modal.
 - Cambio de display-name: PhpBB ed2k/magnet visor
